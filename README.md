@@ -23,6 +23,8 @@ Opening `index.html` by double-click will not work, because browsers block JavaS
 - js/main.js: ties scroll, camera, input and physics together
 - js/iron.js, cloth.js, harp.js, grains.js, wind.js: the physics
 - js/letters.js: the blade alphabet
+- CLAUDE.md: detailed notes for picking the work up again, including which value changes what
+- tools/: the script that builds the single file, and one that checks the site in Chrome
 
 Press the backtick key on the page for a frame rate readout.
 
