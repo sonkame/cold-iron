@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cold Iron, an Elden Ring tribute</title>
+<meta name="claude:search" content="An unofficial, hands-on scroll journey about the game Elden Ring. The visitor walks a misty field toward a huge ring of iron shards, breaks it, crosses six regions with their own weather, plays a harp tuned by the ten starting classes, stirs nine thousand grains that stand for nine billion deaths, and chooses an ending. Real-time 3D with cloth, string, grain and wind physics; cold silver light that glows orange where it is touched.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0f12">
+<link rel="preload" href="fonts/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-at="field">
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"></div>
+<div id="load" role="status"><span>Raising the field</span><i></i></div>
+
+<header>
+  <a class="name" href="#field">Cold Iron</a>
+  <p>An unofficial Elden Ring tribute<span id="journey"></span></p>
+  <button id="sound" type="button" aria-pressed="false">Sound is off</button>
+</header>
+
+<nav id="marks" aria-label="Sections">
+  <a href="#field">Field</a><a href="#broken">Broken</a><a href="#wander">Wander</a><a href="#become">Become</a><a href="#die">Die</a><a href="#mend">Mend</a><a href="#again">Again</a>
+</nav>
+
+<main>
+  <section id="field">
+    <div class="hero">
+      <h1 tabindex="-1" data-word="ELDEN RING" data-narrow="ELDEN&#10;RING">Elden Ring</h1>
+      <p class="lede" data-loose="words">FromSoftware’s 2022 game, told through iron, grass and wind. Everything on this page has weight. Push it, pull it, strike it, throw it.</p>
+      <p class="hint" data-loose="words">Strike the ring, or scroll to walk through it.</p>
+    </div>
+  </section>
+
+  <section id="broken">
+    <h2 data-word="BROKEN">Broken</h2>
+    <div class="col">
+      <p data-loose="words">The game begins after the disaster. The Ring that held the laws of the world together is already in pieces, and the heirs who took those pieces have fought one another to a standstill. You arrive late, and very little is explained to you.</p>
+    </div>
+    <div class="col right">
+      <p data-loose="words">Hidetaka Miyazaki directed it. George R. R. Martin wrote the old history it grew out of. It came out on 25 February 2022 and passed 30 million copies in April 2025.</p>
+      <p class="hint" data-loose="words">Press and hold to gather the iron. Let go to scatter it.</p>
+    </div>
+  </section>
+
+  <section id="wander">
+    <div class="open">
+      <h2 data-word="WANDER">Wander</h2>
+      <p class="mid" data-loose="words">There is a map, but it starts empty. Six of its regions follow, each one a different kind of weather. Take hold of a banner and pull.</p>
+    </div>
+    <div id="regions"></div>
+  </section>
+
+  <section id="become">
+    <div class="open">
+      <h2 data-word="BECOME">Become</h2>
+      <p class="mid" data-loose="words">Ten classes decide where you begin. After that, every level buys one point in one of eight attributes, and nobody stops you from turning a swordsman into a wizard.</p>
+    </div>
+    <div class="hold" id="harp-hold">
+      <div class="stick" id="harp-stage">
+        <div class="classes" role="group" aria-label="Starting class" id="classes"></div>
+        <div class="harp" id="harp"></div>
+        <p class="level"><span>Level</span> <b id="level">9</b></p>
+        <p class="hint" id="harp-hint">Each string is an attribute. Strum them, or drag a weight to change its number.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="die">
+    <div class="open">
+      <h2 data-word="DIE">Die</h2>
+      <p class="mid" data-loose="words">In the first year, players died more than nine billion times. That is more deaths than there are people alive.</p>
+    </div>
+    <div class="hold" id="drum-hold">
+      <div class="stick" id="drum-stage">
+        <div class="drum" id="drum"></div>
+        <div class="count">
+          <p class="big" data-loose="letters">9,000</p>
+          <p data-loose="words">grains, one for every million deaths. Scroll to turn the drum. Reach in and stir.</p>
+        </div>
+        <div class="causes" role="group" aria-label="Light the grains by cause of death" id="causes"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="mend">
+    <div class="hold" id="mend-hold">
+      <div class="stick" id="mend-stage">
+        <h2 data-word="MEND">Mend</h2>
+        <p class="mid" id="mend-text" aria-live="polite">Six endings, and they come down to three things you can do with a broken ring. Choose one. Spoilers, naturally.</p>
+        <div class="ring" id="ring"></div>
+        <div class="choices" id="choices">
+          <button type="button" data-end="mend"><b>Mend it</b><span>Four endings</span></button>
+          <button type="button" data-end="stars"><b>Take it to the stars</b><span>One ending</span></button>
+          <button type="button" data-end="burn"><b>Burn it all</b><span>One ending</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="again">
+    <div class="open">
+      <h2 data-word="AGAIN">Again</h2>
+      <p class="mid" id="again-text" data-loose="words">Finish it and the game offers to start over, harder, with almost everything you carried. The story outside the game kept going too.</p>
+    </div>
+    <ol id="years"></ol>
+    <div class="last">
+      <button type="button" id="restart">Begin journey 2</button>
+      <p id="tally"></p>
+    </div>
+    <footer>
+      <p>Cold Iron is an unofficial fan page. Elden Ring belongs to FromSoftware and Bandai Namco Entertainment, who had no part in this. It uses no art, sound or footage from the game: the shapes are drawn by code and the sounds are synthesised as you play.</p>
+      <p>Figures: <a href="https://www.gematsu.com/2025/04/elden-ring-shipments-and-digital-sales-top-30-million">sales</a>, <a href="https://80.lv/articles/elden-ring-over-9-billion-deaths-329-million-attempts-to-defeat-malenia">deaths and boss attempts</a>, <a href="https://www.gamesradar.com/elden-ring-endings">endings</a>, <a href="https://group.kadokawa.co.jp/global/information/news_release/2025072401_en.html">expansion and Nightreign</a>, <a href="https://www.nintendolife.com/news/2026/06/elden-ring-tarnished-edition-will-finally-rise-on-switch-2-this-august">Switch 2</a>, <a href="https://www.bandainamcoent.com/news/elden-ring-live-action-adaptation-in-theaters-march-3-2028">film</a>.</p>
+    </footer>
+  </section>
+</main>
+
+<div id="needle" aria-hidden="true"><i></i><span></span></div>
+<noscript><p class="nojs">The world here is drawn by script. With scripts off you can still read the page.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+// Every sound is synthesised here: struck bars, plucked strings, wind, grit and a slow drone. Nothing is sampled.
+import { clamp } from './util.js';
+
+const SCALE = [0, 3, 5, 7, 10]; // minor pentatonic, in semitones
+export const note = (deg, root = 73.42) => root * Math.pow(2, (Math.floor(deg / 5) * 12 + SCALE[((deg % 5) + 5) % 5]) / 12);
+
+export class Audio {
+  constructor() { this.on = false; this.last = 0; }
+  async start() {
+    if (!this.ctx) {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; const c = (this.ctx = new C());
+      this.out = c.createGain(); this.out.gain.value = 0; const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; this.out.connect(comp).connect(c.destination);
+      // a long stone room
+      const len = c.sampleRate * 4.2, ir = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len, w = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.2) * (i < 900 ? i / 900 : 1); lp += (w - lp) * (0.55 - 0.45 * t); d[i] = lp; } }
+      this.room = c.createConvolver(); this.room.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.55; this.room.connect(wet).connect(this.out); this.dry = c.createGain(); this.dry.connect(this.out); this.send = c.createGain(); this.send.gain.value = 0.8; this.send.connect(this.room);
+      const nb = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), d = nb.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048; d[i] = (b0 + b1 + b2 + w * 0.02) * 1.6; }
+      const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 3); return { f: fl.frequency, g: g.gain }; };
+      this.windA = bed('bandpass', 260, 0.9); this.windB = bed('bandpass', 720, 2.6); this.grit = bed('highpass', 2600, 0.6); this.low = bed('lowpass', 90, 0.7);
+      this.pads = [73.42, 110, 146.83].map((f, i) => { const g = c.createGain(); g.gain.value = 0; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; for (const dt of [-4, 3]) { const o = c.createOscillator(); o.type = i ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = dt + i; o.connect(lp); o.start(); } lp.connect(g).connect(this.dry); g.connect(this.send); return { g: g.gain, f: lp.frequency }; });
+      this.strings = new Map();
+    }
+    await this.ctx.resume(); this.on = true; this.out.gain.setTargetAtTime(0.85, this.ctx.currentTime, 0.4); return true;
+  }
+  stop() { this.on = false; if (this.ctx) this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15); }
+
+  // a metal bar: the partials of a free bar, each fading at its own speed
+  strike(size = 0.5, power = 0.6, pan = 0) {
+    if (!this.on) return; const c = this.ctx, t = c.currentTime; if (t - this.last < 0.025) return; this.last = t;
+    const f = 180 * Math.pow(2, (1 - size) * 2.3) * (0.985 + Math.random() * 0.03), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = clamp(pan, -0.8, 0.8); g.connect(p); p.connect(this.dry); p.connect(this.send);
+    [1, 2.756, 5.404, 8.933, 13.34].forEach((r, i) => { if (f * r > 15000) return; const o = c.createOscillator(), e = c.createGain(), dur = (3.6 * (0.4 + size)) / (1 + i * 0.95); o.frequency.value = f * r; o.detune.value = Math.random() * 6; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime((power * 0.23 * Math.pow(0.62 + power * 0.25, i)) / (1 + i * 0.25), t + 0.002); e.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(e).connect(g); o.start(t); o.stop(t + dur + 0.05); });
+    const n = c.createBufferSource(), nl = (c.sampleRate * 0.03) | 0, b = c.createBuffer(1, nl, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < nl; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nl, 4); n.buffer = b; const ng = c.createGain(); ng.gain.value = power * 0.35; n.connect(ng).connect(g); n.start(t);
+  }
+
+  // a plucked wire (Karplus–Strong), rendered once per pitch and reused
+  pluck(freq, power = 0.6, pan = 0) {
+    if (!this.on) return; const c = this.ctx, key = Math.round(freq * 10); let b = this.strings.get(key);
+    if (!b) { const sr = c.sampleRate, N = Math.max(2, Math.round(sr / freq)), len = (sr * 3.4) | 0; b = c.createBuffer(1, len, sr); const d = b.getChannelData(0), z = new Float32Array(N); let lp = 0; for (let i = 0; i < N; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.55; z[i] = lp; } let k = 0; for (let i = 0; i < len; i++) { const m = (k + 1) % N, v = z[k]; d[i] = v * (1 - i / len); z[k] = (z[k] * 0.52 + z[m] * 0.48) * 0.9975; k = m; } if (this.strings.size > 60) this.strings.clear(); this.strings.set(key, b); }
+    const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = clamp(pan, -0.8, 0.8); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 900 + power * 5200; g.gain.value = 0.2 + power * 0.7; s.connect(f).connect(g).connect(p); p.connect(this.dry); p.connect(this.send); s.start();
+  }
+
+  swell(kind) {
+    if (!this.on) return; const c = this.ctx, t = c.currentTime, set = kind === 'mend' ? [73.42, 110, 146.83, 185, 220, 293.66] : kind === 'stars' ? [146.83, 220, 329.63, 440, 659.25, 987.77] : [55, 58.27, 82.4, 87.3, 110, 116.5];
+    set.forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); o.type = kind === 'burn' ? 'sawtooth' : 'triangle'; o.frequency.setValueAtTime(kind === 'burn' ? f * 1.5 : f * 0.5, t); o.frequency.exponentialRampToValueAtTime(f, t + 1.6 + i * 0.12); l.type = 'lowpass'; l.frequency.setValueAtTime(200, t); l.frequency.exponentialRampToValueAtTime(2600, t + 2.4); l.frequency.exponentialRampToValueAtTime(240, t + 7); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 1.8 + i * 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 7.5); o.connect(l).connect(g); g.connect(this.dry); g.connect(this.send); o.start(t); o.stop(t + 8); });
+    setTimeout(() => this.strike(1, 1), 1700);
+  }
+
+  // called every frame with what the world is doing
+  update({ gust, breath, wind, grit, dark, heat }) {
+    if (!this.on) return; const t = this.ctx.currentTime, s = (p, v, k = 0.25) => p.setTargetAtTime(v, t, k);
+    s(this.windA.g, 0.05 + 0.06 * gust * (0.6 + 0.5 * breath) + Math.min(0.3, wind * 0.9)); s(this.windA.f, 200 + 120 * gust + wind * 900); s(this.windB.g, 0.012 * gust + Math.min(0.1, wind * 0.35)); s(this.windB.f, 560 + 320 * breath * gust + wind * 1500);
+    s(this.grit.g, clamp(grit * 0.35, 0, 0.16), 0.08); s(this.low.g, 0.07 + 0.1 * dark);
+    this.pads.forEach((p, i) => { s(p.g, (0.016 + 0.013 * dark) * (0.65 + 0.5 * Math.sin(breath * 3.1 + i)), 0.6); s(p.f, 190 + 260 * breath + heat * 700, 0.5); });
+  }
+}
