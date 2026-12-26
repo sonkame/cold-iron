@@ -2,9 +2,15 @@
 
 An unofficial Elden Ring tribute. Plain HTML, CSS and JavaScript modules; there is no build step.
 
+## One file
+
+`cold-iron.html` is the whole site in a single file. Download it and double-click to open it, or edit it in any code editor. The comment at the top says where things are.
+
+It is built from the separate files in this folder. If you edit the separate files, rebuild it with `python3 tools/build_single.py`. Building replaces `cold-iron.html`, so changes made directly in it are lost unless you copy them into the separate files too.
+
 ## Run it
 
-Opening index.html by double-click will not work, because browsers block JavaScript modules from file:// pages. Use a small local server:
+Opening `index.html` by double-click will not work, because browsers block JavaScript modules from file:// pages. Use a small local server:
 
 - VS Code: install the "Live Server" extension, open this folder, right-click index.html, choose "Open with Live Server".
 - Terminal: `python3 -m http.server 8000`, then open http://localhost:8000
