@@ -6,7 +6,8 @@ Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonk
 
 ## How the owner wants it handled
 
-- **Every change goes into this repository**, committed and pushed to `main`. The site first lived as a private Claude artifact; do not update that any more unless asked. It still holds the 26 December version, so if the owner says a change did not work, first ask which copy they have open.
+- **Every change goes into this repository**, committed and pushed to `main`. This is the real copy.
+- **The preview beside the chat must match it.** It is a private Claude artifact called "Cold Iron, an Elden Ring tribute", and the owner looks at the site there. After pushing, update the changed files in it too (since 31 December 2026; before that it had been left behind, and fixes seemed not to work).
 - **`cold-iron.html` must always be current.** It is the whole site in one file, there so the owner can download, open and edit it.
 - Big titles must be easy to read, sharp-edged, and still throwable. Their coloured outline should be barely noticeable.
 - Titles should look lit by the place they stand in, never flat.
@@ -22,6 +23,7 @@ Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonk
 4. `python3 tools/build_single.py`
 5. `node tools/check.mjs`, look at the pictures, then `node tools/check.mjs --single`. Add `--phone` when layout or titles changed.
 6. Commit the sources and `cold-iron.html` together, and push.
+7. Update the same source files in the preview artifact. It uses `index.html`, `css/`, `js/`, `lib/` and `fonts/`, not `cold-iron.html`.
 
 To look at it by hand: `python3 -m http.server 8000`, then http://localhost:8000. Double-clicking `index.html` shows an unstyled page, because browsers block modules from file://. Double-clicking `cold-iron.html` works.
 
@@ -119,7 +121,7 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - 26 Dec: these notes, `tools/check.mjs` and `tools/three-entry.js` added.
 - 30 Dec: wind sound remade as a soft breeze that hardly reacts to the mouse or scrolling. Still too much, so later the same day it was turned far down and made to come in slow breaths; the hum and metal hits were lowered too. Then the sounds set off by moving were calmed: harp strums, the hiss of the drum, the clang on passing the ring, and a hum that sped up. Last, the wind and sand were switched off altogether to get rid of the hiss.
 - 31 Dec: the wooshing removed. The hum no longer pulses and is much quieter, and the endings play a soft chord in place of a loud rising sweep.
-- 31 Dec: a speaker with a volume slider added beside "Sound is on".
+- 31 Dec: a speaker with a volume slider added beside "Sound is on". The preview artifact brought up to date.
 
 ## Checked, and not checked
 
