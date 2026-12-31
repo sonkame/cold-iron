@@ -5,12 +5,12 @@ const SCALE = [0, 3, 5, 7, 10]; // minor pentatonic, in semitones
 export const note = (deg, root = 73.42) => root * Math.pow(2, (Math.floor(deg / 5) * 12 + SCALE[((deg % 5) + 5) % 5]) / 12);
 
 // How loud things are. 0 is silent, and doubling a number is a clear step up.
-const BREEZE = 0;     // the wind. Off, because it is made of noise and noise hisses; 0.04 is a faint breeze
+const BREEZE = 0.2;   // the wind
 const HUM = 0.1;      // the low drone under everything
 const HITS = 0.6;     // struck metal
 const STRINGS = 0.16; // the harp
 const ENDINGS = 0.2;  // the chord when an ending is chosen
-const SAND = 0;       // the grains in the drum. Off for the same reason; 0.25 is a soft pouring sound
+const SAND = 0;       // the grains in the drum. Off, because it hissed; 0.25 is a soft pouring sound
 
 export class Audio {
   constructor() { this.on = false; this.last = 0; this.level = 0.6; }
@@ -49,7 +49,9 @@ export class Audio {
     const sr = c.sampleRate, n = sr * 11, x = sr, air = c.createBuffer(2, n, sr);
     for (let ch = 0; ch < 2; ch++) { const o = air.getChannelData(ch), a = new Float32Array(n + x); let p0 = 0, p1 = 0, p2 = 0; for (let i = 0; i < n + x; i++) { const w = Math.random() * 2 - 1; p0 = 0.997 * p0 + w * 0.029; p1 = 0.985 * p1 + w * 0.032; p2 = 0.95 * p2 + w * 0.048; a[i] = p0 + p1 + p2 + w * 0.02; } for (let i = 0; i < n; i++) { const k = i < x ? i / x : 1; o[i] = a[i] * Math.sqrt(k) + (i < x ? a[n + i] * Math.sqrt(1 - k) : 0); } }
     const breeze = (lo, hi) => { const s = c.createBufferSource(), h = c.createBiquadFilter(), l = c.createBiquadFilter(), l2 = c.createBiquadFilter(), g = c.createGain(); s.buffer = air; s.loop = true; h.type = 'highpass'; h.frequency.value = lo; h.Q.value = 0.5; l.type = 'lowpass'; l.frequency.value = hi; l.Q.value = 0.5; l2.type = 'lowpass'; l2.frequency.value = hi * 1.6; l2.Q.value = 0.5; g.gain.value = 0; s.connect(h).connect(l).connect(l2).connect(g); g.connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 10); return { f: l.frequency, g: g.gain }; };
-    this.breeze = breeze(130, 380); this.grass = breeze(600, 1300);
+    this.breeze = breeze(130, 420); this.grass = breeze(700, 1500);
+    // The voice of the wind: the same noise through one soft, wide band that drifts up as a gust rises and sinks as it passes.
+    const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = air; s.loop = true; b.type = 'bandpass'; b.frequency.value = 420; b.Q.value = 1.3; g.gain.value = 0; s.connect(b).connect(g); g.connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 10); this.voice = { f: b.frequency, g: g.gain };
   }
 
   // a metal bar: the partials of a free bar, each fading at its own speed
@@ -76,14 +78,15 @@ export class Audio {
     setTimeout(() => this.strike(1, 0.2), 1700);
   }
 
-  // Called every frame with what the world is doing. Nothing here listens to how fast the mouse or the page is moving:
-  // the wind keeps its own slow time and the hum stays level, so moving about never makes them louder, faster or higher.
-  update({ gust, grit, dark }) {
+  // Called every frame with what the world is doing. `stir` is how much the air is being moved by the mouse and the scroll, 0 to 1.
+  // It reaches the wind slowly and lifts it by about 3 dB at the very most: enough to feel alive, never a jump.
+  update({ gust, grit, dark, stir = 0 }) {
     if (!this.on) return; const t = this.ctx.currentTime, s = (p, v, k) => p.setTargetAtTime(v, t, k);
-    if (BREEZE) { // the wind comes in slow breaths with near silence between them: two swells that never line up, and only their peaks are heard
-      const swell = Math.pow(0.5 + 0.28 * Math.sin(t * 0.52) + 0.22 * Math.sin(t * 0.29 + 1.3), 1.6), force = Math.pow(gust, 0.3);
-      s(this.breeze.g, BREEZE * force * (0.14 + 0.86 * swell), 1.4); s(this.breeze.f, 300 + 120 * swell + 30 * force, 1.6);
-      s(this.grass.g, BREEZE * 0.16 * force * (0.05 + 0.95 * swell), 1.2);
+    if (BREEZE) { // gusts: three slow waves that never line up, so they come unevenly. There is always some air between them
+      const w = clamp(0.5 + 0.24 * Math.sin(t * 0.47) + 0.2 * Math.sin(t * 0.83 + 1.3) + 0.14 * Math.sin(t * 0.31 + 4)), blow = 0.3 + 0.7 * Math.pow(w, 1.4), force = Math.pow(gust, 0.45), lift = 1 + 0.4 * clamp(stir), v = BREEZE * force * lift;
+      s(this.breeze.g, v * blow, 0.9); s(this.breeze.f, 340 + 160 * w + 40 * force, 1.2);
+      s(this.voice.g, v * 0.55 * blow * blow, 0.9); s(this.voice.f, 330 + 250 * w + 50 * force, 1.2);
+      s(this.grass.g, v * 0.3 * blow * w, 0.7);
     }
     if (SAND) s(this.grit.g, SAND * 0.16 * (grit / (grit + 0.6)), 0.7);
     this.pads.forEach((p) => s(p.g, HUM * (0.016 + 0.013 * dark), 2.5)); // steady: it only settles to a new level from place to place

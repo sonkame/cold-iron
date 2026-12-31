@@ -53,7 +53,7 @@ let W = innerWidth, H = innerHeight, Y = {}, stops = [], pals = [], wide = true,
 const cur = {}, ptr = { x: 9, y: 9, px: -99, py: -99, on: 0, target: 0, down: false, vx: 0, vy: 0, lx: 0.5, ly: 0.5, ray: v3(), ground: v3(), held: 0 };
 const pose = { pos: v3(), right: v3(1), up: v3(0, 1), fwd: v3(0, 0, -1), tan: 1, h: 1, w: 1 }, hero = { pos: v3(0, E0, 0), right: v3(1), up: v3(0, Math.cos(HEROPITCH), Math.sin(HEROPITCH)), fwd: v3(0, Math.sin(HEROPITCH), -Math.cos(HEROPITCH)), tan: 1, h: 1, w: 1 };
 const eye = v3(), look = { yaw: 0, pitch: HEROPITCH }, A = v3(), B = v3(), C = v3();
-let time = 0, breathT = 0, breath = 0, arousal = 0, idle = 0;
+let time = 0, breathT = 0, breath = 0, arousal = 0, idle = 0, airy = 0;
 
 const topOf = (el) => el.getBoundingClientRect().top + window.scrollY;
 const secs = ['field', 'broken', 'wander', 'become', 'die', 'mend', 'again'];
@@ -406,7 +406,7 @@ export function frame(dt, draw = true) {
 
   weather.update(Math.min(dt, 1 / 30), P); world.update(dt, time, P); type.step(Math.min(dt, 1 / 40), y, ptr, W, H, still ? 0 : vel, stickOffset);
   hoverT += dt; if (hoverT > 0.08) { hoverT = 0; hovering = ptr.on > 0.3 && !ptr.down ? iron.pick(ptr.x, ptr.y, cam).i : -1; say(touch ? '' : hint()); section(y); }
-  moveNeedle(dt); audio.update({ gust: P.gust * (0.3 + 0.7 * P.ground), grit: drum.on ? drum.flow * dOn : 0, dark: 1 - P.ground });
+  moveNeedle(dt); airy += (clamp(wind.energy * 1.2 + Math.abs(vel) * 0.02) - airy) * (1 - Math.exp(-dt / 1.1)); audio.update({ gust: P.gust * (0.3 + 0.7 * P.ground), stir: airy, grit: drum.on ? drum.flow * dOn : 0, dark: 1 - P.ground });
   if (draw) stage.render(dt); prevY = y;
 }
 const camPos = v3(0, E0, 0), vp = new T.Matrix4(), stir = { on: false, x: 0, y: 0, vx: 0, vy: 0, r: 0.1, down: 0 }; let camYaw = 0, camPitch = HEROPITCH, camFov = 0, demo = false;

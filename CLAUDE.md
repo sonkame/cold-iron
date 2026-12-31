@@ -12,7 +12,7 @@ Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonk
 - Big titles must be easy to read, sharp-edged, and still throwable. Their coloured outline should be barely noticeable.
 - Titles should look lit by the place they stand in, never flat.
 - The opening screen stays calm. The bright light belongs to the scroll past it.
-- Sound stays quiet, with no hiss at all. Quieter versions of the wind still read as hissing, so wind and sand are switched off. Nothing should swell up and down like a woosh. Moving the mouse or scrolling fast must never make a loud or harsh sound.
+- The wind is a breeze: clearly there, with gusts, "not too calm", but never hissy or harsh. Moving the mouse or scrolling fast must never make a loud jump. (Every complaint about hiss and wooshing up to 31 December was about the first version, because the preview had not been updated. Once the owner heard the page with no wind at all, they asked for a breeze back.)
 - Explain things in plain words, with steps, and say which file to open.
 
 ## Making a change
@@ -77,8 +77,10 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - The opening mood itself is `field` in `palettes.js`.
 
 **Sound**
-- Volumes are six numbers at the top of `js/audio.js`: `BREEZE` (wind), `HUM` (low drone), `HITS` (struck metal), `STRINGS` (harp), `ENDINGS` (the chord when an ending is chosen) and `SAND` (the drum). `BREEZE` and `SAND` are 0, and at 0 their noise is never even created. Do not turn them up unless asked.
-- The wind's tone and slow breaths are in `update()` in the same file. `breeze` is the body of the wind, `grass` the light rustle on top. Neither wind nor hum is told how fast anything moves. Keep it that way.
+- Volumes are six numbers at the top of `js/audio.js`: `BREEZE` (wind), `HUM` (low drone), `HITS` (struck metal), `STRINGS` (harp), `ENDINGS` (the chord when an ending is chosen) and `SAND` (the drum). `SAND` is 0, and at 0 its noise is never even created. Leave it off unless asked.
+- The wind is in `makeBreeze()` and `update()`: `breeze` is its body, `voice` a soft band that drifts up and down in pitch with each gust, `grass` a light rustle on top. `blow` is the gust shape; its 0.3 is how much air is left between gusts.
+- `airy` in `frame()` in `main.js` is how much the mouse and scroll stir the air. It moves slowly and may lift the wind by 3 dB at most. The first version jumped 14 to 19 dB. The hum is not told about movement at all.
+- Measured at the 60% slider: about -40 dBA on the field, gusts to -35, lulls to -45, the storm region 4 dB more.
 - The hum's tones must stay in exact 2:3:4 steps with no detune. Slightly off tones beat against each other, which was heard as a constant "woosh woosh". The ending chords must not glide in pitch or open a filter, for the same reason.
 - Anything made of noise hisses, including the echo of a click. The room echo is cut above 900 Hz and the tick of a metal hit is kept out of it.
 - `pluck()` makes notes softer the faster they come. Without that, sweeping the mouse over the harp plays 20 notes a second and was 40 dB above the background.
@@ -122,6 +124,7 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - 30 Dec: wind sound remade as a soft breeze that hardly reacts to the mouse or scrolling. Still too much, so later the same day it was turned far down and made to come in slow breaths; the hum and metal hits were lowered too. Then the sounds set off by moving were calmed: harp strums, the hiss of the drum, the clang on passing the ring, and a hum that sped up. Last, the wind and sand were switched off altogether to get rid of the hiss.
 - 31 Dec: the wooshing removed. The hum no longer pulses and is much quieter, and the endings play a soft chord in place of a loud rising sweep.
 - 31 Dec: a speaker with a volume slider added beside "Sound is on". The preview artifact brought up to date.
+- 31 Dec: the wind brought back as a gusty breeze, after hearing the page with none.
 
 ## Checked, and not checked
 
