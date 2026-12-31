@@ -1,6 +1,6 @@
 # Cold Iron: notes for whoever works on this next
 
-Read this first. It carries everything learned while building the site, so work can go on in a new chat with no other history. Last updated 30 December 2026.
+Read this first. It carries everything learned while building the site, so work can go on in a new chat with no other history. Last updated 31 December 2026.
 
 Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonkame/cold-iron, branch `main`. The aim is a page that feels like a living thing: everything can be scrolled, hovered, touched, pulled, struck or thrown, with real physics behind it. The first inspirations were https://www.3dyco.com/personal/the-imperative-to-fall and https://www.scrolltide.co/.
 
@@ -11,7 +11,7 @@ Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonk
 - Big titles must be easy to read, sharp-edged, and still throwable. Their coloured outline should be barely noticeable.
 - Titles should look lit by the place they stand in, never flat.
 - The opening screen stays calm. The bright light belongs to the scroll past it.
-- Sound stays quiet, with no hiss at all. Quieter versions of the wind still read as hissing, so wind and sand are switched off. Moving the mouse or scrolling fast must never make a loud or harsh sound.
+- Sound stays quiet, with no hiss at all. Quieter versions of the wind still read as hissing, so wind and sand are switched off. Nothing should swell up and down like a woosh. Moving the mouse or scrolling fast must never make a loud or harsh sound.
 - Explain things in plain words, with steps, and say which file to open.
 
 ## Making a change
@@ -75,8 +75,9 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - The opening mood itself is `field` in `palettes.js`.
 
 **Sound**
-- Volumes are five numbers at the top of `js/audio.js`: `BREEZE` (wind), `HUM` (low drone), `HITS` (struck metal), `STRINGS` (harp) and `SAND` (the drum). `BREEZE` and `SAND` are 0, and at 0 their noise is never even created. Do not turn them up unless asked.
-- The wind's tone and slow breaths are in `update()` in the same file. `breeze` is the body of the wind, `grass` the light rustle on top. Wind and hum run on their own slow clock and are not told how fast anything moves. Keep it that way.
+- Volumes are six numbers at the top of `js/audio.js`: `BREEZE` (wind), `HUM` (low drone), `HITS` (struck metal), `STRINGS` (harp), `ENDINGS` (the chord when an ending is chosen) and `SAND` (the drum). `BREEZE` and `SAND` are 0, and at 0 their noise is never even created. Do not turn them up unless asked.
+- The wind's tone and slow breaths are in `update()` in the same file. `breeze` is the body of the wind, `grass` the light rustle on top. Neither wind nor hum is told how fast anything moves. Keep it that way.
+- The hum's tones must stay in exact 2:3:4 steps with no detune. Slightly off tones beat against each other, which was heard as a constant "woosh woosh". The ending chords must not glide in pitch or open a filter, for the same reason.
 - Anything made of noise hisses, including the echo of a click. The room echo is cut above 900 Hz and the tick of a metal hit is kept out of it.
 - `pluck()` makes notes softer the faster they come. Without that, sweeping the mouse over the harp plays 20 notes a second and was 40 dB above the background.
 - Scrolling through the ring plays one `strike` in `frame()` in `main.js` (0.25 going down, 0.15 going up).
@@ -115,6 +116,7 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - 26 Dec: moved to this repository, then `cold-iron.html` and its build script added.
 - 26 Dec: these notes, `tools/check.mjs` and `tools/three-entry.js` added.
 - 30 Dec: wind sound remade as a soft breeze that hardly reacts to the mouse or scrolling. Still too much, so later the same day it was turned far down and made to come in slow breaths; the hum and metal hits were lowered too. Then the sounds set off by moving were calmed: harp strums, the hiss of the drum, the clang on passing the ring, and a hum that sped up. Last, the wind and sand were switched off altogether to get rid of the hiss.
+- 31 Dec: the wooshing removed. The hum no longer pulses and is much quieter, and the endings play a soft chord in place of a loud rising sweep.
 
 ## Checked, and not checked
 

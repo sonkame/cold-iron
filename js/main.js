@@ -393,7 +393,7 @@ export function frame(dt, draw = true) {
 
   weather.update(Math.min(dt, 1 / 30), P); world.update(dt, time, P); type.step(Math.min(dt, 1 / 40), y, ptr, W, H, still ? 0 : vel, stickOffset);
   hoverT += dt; if (hoverT > 0.08) { hoverT = 0; hovering = ptr.on > 0.3 && !ptr.down ? iron.pick(ptr.x, ptr.y, cam).i : -1; say(touch ? '' : hint()); section(y); }
-  moveNeedle(dt); audio.update({ gust: P.gust * (0.3 + 0.7 * P.ground), grit: drum.on ? drum.flow * dOn : 0, dark: 1 - P.ground, heat: hold });
+  moveNeedle(dt); audio.update({ gust: P.gust * (0.3 + 0.7 * P.ground), grit: drum.on ? drum.flow * dOn : 0, dark: 1 - P.ground });
   if (draw) stage.render(dt); prevY = y;
 }
 const camPos = v3(0, E0, 0), vp = new T.Matrix4(), stir = { on: false, x: 0, y: 0, vx: 0, vy: 0, r: 0.1, down: 0 }; let camYaw = 0, camPitch = HEROPITCH, camFov = 0, demo = false;
