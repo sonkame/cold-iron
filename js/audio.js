@@ -8,6 +8,8 @@ export const note = (deg, root = 73.42) => root * Math.pow(2, (Math.floor(deg / 
 const BREEZE = 0.04;  // the wind
 const HUM = 0.3;      // the low drone under everything
 const HITS = 0.6;     // struck metal
+const STRINGS = 0.16; // the harp
+const SAND = 0.25;    // the grains in the drum
 
 export class Audio {
   constructor() { this.on = false; this.last = 0; }
@@ -21,7 +23,7 @@ export class Audio {
       this.room = c.createConvolver(); this.room.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.55; this.room.connect(wet).connect(this.out); this.dry = c.createGain(); this.dry.connect(this.out); this.send = c.createGain(); this.send.gain.value = 0.8; this.send.connect(this.room);
       const nb = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), d = nb.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048; d[i] = (b0 + b1 + b2 + w * 0.02) * 1.6; }
       const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 3); return { f: fl.frequency, g: g.gain }; };
-      this.grit = bed('highpass', 2600, 0.6); this.low = bed('lowpass', 90, 0.7);
+      this.grit = bed('bandpass', 850, 0.4); this.low = bed('lowpass', 90, 0.7);
       // The breeze: soft noise, different in each ear, trimmed at both ends so it can neither rumble nor hiss. The top is cut twice over,
       // because anything steady up there sounds like a badly tuned radio.
       // The end of the loop is faded into its beginning, so the seam cannot be heard.
@@ -46,9 +48,12 @@ export class Audio {
 
   // a plucked wire (Karplus–Strong), rendered once per pitch and reused
   pluck(freq, power = 0.6, pan = 0) {
-    if (!this.on) return; const c = this.ctx, key = Math.round(freq * 10); let b = this.strings.get(key);
+    if (!this.on) return; const c = this.ctx, now = c.currentTime, key = Math.round(freq * 10);
+    // Sweeping across the strings plays many notes at once. The faster they come, the softer each one is, so a strum never piles up.
+    this.busy = (this.busy || 0) * Math.exp((this.lastPluck - now) / 0.9 || 0) + 1; this.lastPluck = now;
+    const soft = STRINGS / Math.pow(this.busy, 0.8); let b = this.strings.get(key);
     if (!b) { const sr = c.sampleRate, N = Math.max(2, Math.round(sr / freq)), len = (sr * 3.4) | 0; b = c.createBuffer(1, len, sr); const d = b.getChannelData(0), z = new Float32Array(N); let lp = 0; for (let i = 0; i < N; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.55; z[i] = lp; } let k = 0; for (let i = 0; i < len; i++) { const m = (k + 1) % N, v = z[k]; d[i] = v * (1 - i / len); z[k] = (z[k] * 0.52 + z[m] * 0.48) * 0.9975; k = m; } if (this.strings.size > 60) this.strings.clear(); this.strings.set(key, b); }
-    const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = clamp(pan, -0.8, 0.8); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 900 + power * 5200; g.gain.value = 0.2 + power * 0.7; s.connect(f).connect(g).connect(p); p.connect(this.dry); p.connect(this.send); s.start();
+    const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = clamp(pan, -0.8, 0.8); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 700 + power * 1500; g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(soft * (0.35 + power * 0.55), now + 0.012); s.connect(f).connect(g).connect(p); p.connect(this.dry); p.connect(this.send); s.start();
   }
 
   swell(kind) {
@@ -57,15 +62,15 @@ export class Audio {
     setTimeout(() => this.strike(1, 1), 1700);
   }
 
-  // called every frame with what the world is doing
-  update({ gust, breath, wind, grit, dark, heat }) {
-    if (!this.on) return; const t = this.ctx.currentTime, s = (p, v, k = 0.25) => p.setTargetAtTime(v, t, k);
+  // Called every frame with what the world is doing. Nothing here listens to how fast the mouse or the page is moving:
+  // the wind and the hum keep their own slow time, so moving about never makes them louder, faster or higher.
+  update({ gust, grit, dark, heat }) {
+    if (!this.on) return; const t = this.ctx.currentTime, s = (p, v, k) => p.setTargetAtTime(v, t, k);
     // The wind comes in slow breaths with near silence between them: two swells that never line up, and only their peaks are heard.
-    // Moving about hardly stirs it. `stir` can never pass 1, and every change takes a second or more, so nothing jumps out.
-    const swell = Math.pow(0.5 + 0.28 * Math.sin(t * 0.52) + 0.22 * Math.sin(t * 0.29 + 1.3), 1.6), force = Math.pow(gust, 0.3), stir = wind / (wind + 0.8);
-    s(this.breeze.g, BREEZE * force * (0.14 + 0.86 * swell + 0.12 * stir), 1.4); s(this.breeze.f, 300 + 120 * swell + 30 * force, 1.6);
+    const swell = Math.pow(0.5 + 0.28 * Math.sin(t * 0.52) + 0.22 * Math.sin(t * 0.29 + 1.3), 1.6), force = Math.pow(gust, 0.3);
+    s(this.breeze.g, BREEZE * force * (0.14 + 0.86 * swell), 1.4); s(this.breeze.f, 300 + 120 * swell + 30 * force, 1.6);
     s(this.grass.g, BREEZE * 0.16 * force * (0.05 + 0.95 * swell), 1.2);
-    s(this.grit.g, clamp(grit * 0.35, 0, 0.16), 0.08); s(this.low.g, HUM * (0.07 + 0.1 * dark));
-    this.pads.forEach((p, i) => { s(p.g, HUM * (0.016 + 0.013 * dark) * (0.65 + 0.5 * Math.sin(breath * 3.1 + i)), 0.6); s(p.f, 190 + 260 * breath + heat * 700, 0.5); });
+    s(this.grit.g, SAND * 0.16 * (grit / (grit + 0.6)), 0.7); s(this.low.g, HUM * (0.07 + 0.1 * dark), 1.5);
+    this.pads.forEach((p, i) => { const slow = 0.5 + 0.5 * Math.sin(t * (0.31 + 0.07 * i) + i * 2); s(p.g, HUM * (0.016 + 0.013 * dark) * (0.45 + 0.6 * slow), 1.2); s(p.f, 200 + 120 * slow + heat * 250, 1.2); });
   }
 }

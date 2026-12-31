@@ -373,7 +373,7 @@ export function frame(dt, draw = true) {
   // the opening screen stays calm: strikes only warm the iron to an ember there, and the blaze belongs to the walk through the ring
   const past = state.outcome ? 1 : smooth(Y.broken - 1.1 * H, Y.broken - 0.75 * H, y);
   iron.capRing = lerp(0.4, 2, past); iron.capBlade = lerp(0.6, 2, past); stage.post.heatK = lerp(0.25, 1, past);
-  const gateY = Y.broken - 0.6 * H; if ((prevY < gateY) !== (y < gateY) && Math.abs(y - prevY) < H) { const down = y > prevY; state.flash = down ? 0.9 : 0.3; stage.strike(0.5, 0.5, down ? 2 : 0.8); audio.strike(1, down ? 1 : 0.5); thump(0, -70, 1.4); world.birds.scare(0, RING.c.y, -70, 1.4); if (down) { weather.spray(0, RING.c.y, -66, 200, 14, 0, 0, 0.8); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; wind.push(0.5 + Math.cos(a) * 0.1, 0.5 + Math.sin(a) * 0.14, Math.cos(a) * 2.4, Math.sin(a) * 2.4, 0.12); } arousal = 1; } }
+  const gateY = Y.broken - 0.6 * H; if ((prevY < gateY) !== (y < gateY) && Math.abs(y - prevY) < H) { const down = y > prevY; state.flash = down ? 0.9 : 0.3; stage.strike(0.5, 0.5, down ? 2 : 0.8); audio.strike(1, down ? 0.25 : 0.15); thump(0, -70, 1.4); world.birds.scare(0, RING.c.y, -70, 1.4); if (down) { weather.spray(0, RING.c.y, -66, 200, 14, 0, 0, 0.8); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; wind.push(0.5 + Math.cos(a) * 0.1, 0.5 + Math.sin(a) * 0.14, Math.cos(a) * 2.4, Math.sin(a) * 2.4, 0.12); } arousal = 1; } }
   RING.spin = time * 0.02 + scroll.y / H * 0.05; iron.step(Math.min(dt, 1 / 40), cam, ptr); stage.lettering.on = iron.title.some((v) => v > 0.02);
 
   // cloth
@@ -393,7 +393,7 @@ export function frame(dt, draw = true) {
 
   weather.update(Math.min(dt, 1 / 30), P); world.update(dt, time, P); type.step(Math.min(dt, 1 / 40), y, ptr, W, H, still ? 0 : vel, stickOffset);
   hoverT += dt; if (hoverT > 0.08) { hoverT = 0; hovering = ptr.on > 0.3 && !ptr.down ? iron.pick(ptr.x, ptr.y, cam).i : -1; say(touch ? '' : hint()); section(y); }
-  moveNeedle(dt); audio.update({ gust: P.gust * (0.3 + 0.7 * P.ground), breath, wind: wind.energy * 3 + Math.abs(vel) * 0.05, grit: drum.on ? drum.flow * dOn : 0, dark: 1 - P.ground, heat: hold });
+  moveNeedle(dt); audio.update({ gust: P.gust * (0.3 + 0.7 * P.ground), grit: drum.on ? drum.flow * dOn : 0, dark: 1 - P.ground, heat: hold });
   if (draw) stage.render(dt); prevY = y;
 }
 const camPos = v3(0, E0, 0), vp = new T.Matrix4(), stir = { on: false, x: 0, y: 0, vx: 0, vy: 0, r: 0.1, down: 0 }; let camYaw = 0, camPitch = HEROPITCH, camFov = 0, demo = false;

@@ -11,7 +11,7 @@ Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonk
 - Big titles must be easy to read, sharp-edged, and still throwable. Their coloured outline should be barely noticeable.
 - Titles should look lit by the place they stand in, never flat.
 - The opening screen stays calm. The bright light belongs to the scroll past it.
-- Sound stays quiet. The wind should be a calm breeze that is barely there; two louder versions were too obnoxious.
+- Sound stays quiet. The wind should be a calm breeze that is barely there; two louder versions were too obnoxious. Moving the mouse or scrolling fast must never make a loud or harsh sound.
 - Explain things in plain words, with steps, and say which file to open.
 
 ## Making a change
@@ -75,9 +75,11 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - The opening mood itself is `field` in `palettes.js`.
 
 **Sound**
-- Volumes are three numbers at the top of `js/audio.js`: `BREEZE` (wind, 0.04), `HUM` (low drone, 0.3) and `HITS` (struck metal, 0.6). The harp strings have no number of their own.
-- The wind's tone and slow breaths are in `update()` in the same file. `breeze` is the body of the wind, `grass` the light rustle on top.
-- What was tried: the first version jumped about 14 dB whenever the mouse moved or the page scrolled. The second was steady but still too loud and hissy. Keep `stir` tiny, the time constants at a second or more, and near silence between breaths.
+- Volumes are five numbers at the top of `js/audio.js`: `BREEZE` (wind), `HUM` (low drone), `HITS` (struck metal), `STRINGS` (harp) and `SAND` (the drum).
+- The wind's tone and slow breaths are in `update()` in the same file. `breeze` is the body of the wind, `grass` the light rustle on top. Wind and hum run on their own slow clock and are not told how fast anything moves. Keep it that way.
+- `pluck()` makes notes softer the faster they come. Without that, sweeping the mouse over the harp plays 20 notes a second and was 40 dB above the background.
+- Scrolling through the ring plays one `strike` in `frame()` in `main.js` (0.25 going down, 0.15 going up).
+- When checking sound, include the `strike()` and `pluck()` calls, not only `update()`. Leaving them out hid the real culprits twice.
 - Overall volume: the 0.85 in `start()`.
 
 **Speed**
@@ -111,13 +113,13 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - 26 Dec: opening screen calmed; the blaze moved to the scroll past it.
 - 26 Dec: moved to this repository, then `cold-iron.html` and its build script added.
 - 26 Dec: these notes, `tools/check.mjs` and `tools/three-entry.js` added.
-- 30 Dec: wind sound remade as a soft breeze that hardly reacts to the mouse or scrolling. Still too much, so later the same day it was turned far down and made to come in slow breaths; the hum and metal hits were lowered too.
+- 30 Dec: wind sound remade as a soft breeze that hardly reacts to the mouse or scrolling. Still too much, so later the same day it was turned far down and made to come in slow breaths; the hum and metal hits were lowered too. Then the sounds set off by moving were calmed: harp strums, the hiss of the drum, the clang on passing the ring, and a hum that sped up.
 
 ## Checked, and not checked
 
 Checked in Chrome: every section on desktop and at phone size without errors; the single file opened from disk, grains included. An earlier version ran at 60 fps on the owner's laptop.
 
-The breeze was measured from rendered audio, not judged by ear.
+Sound was measured from rendered audio, not judged by ear.
 
 Not checked: frame rate since the title and lighting changes; a real phone; Safari, Firefox or Edge; hosting on GitHub Pages (not switched on).
 
