@@ -6,6 +6,7 @@ export const note = (deg, root = 73.42) => root * Math.pow(2, (Math.floor(deg / 
 
 // How loud things are. 0 is silent, and doubling a number is a clear step up.
 const BREEZE = 0.2;   // the wind
+const MOVES = 0.38;   // the air you push about yourself, with the mouse or by scrolling
 const HUM = 0.1;      // the low drone under everything
 const HITS = 0.6;     // struck metal
 const STRINGS = 0.16; // the harp
@@ -27,7 +28,7 @@ export class Audio {
       this.room = c.createConvolver(); this.room.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.55; const dull = c.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = 900; dull.Q.value = 0.5; this.room.connect(dull).connect(wet).connect(this.out); // echoes lose their top, so they fade instead of hissing
       this.dry = c.createGain(); this.dry.connect(this.out); this.send = c.createGain(); this.send.gain.value = 0.8; this.send.connect(this.room);
       if (SAND) this.makeSand(c);
-      if (BREEZE) this.makeBreeze(c);
+      if (BREEZE || MOVES) this.makeBreeze(c);
       // The hum: three plain tones in exact 2:3:4 steps. Tones that are even slightly off beat against each other, and that beating is heard as a slow woosh, woosh.
       this.pads = [73.42, 110.13, 146.84].map((f) => { const g = c.createGain(), lp = c.createBiquadFilter(), o = c.createOscillator(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 240; lp.Q.value = 0.5; o.type = 'triangle'; o.frequency.value = f; o.connect(lp).connect(g).connect(this.dry); o.start(); return { g: g.gain }; });
       this.strings = new Map();
@@ -50,8 +51,9 @@ export class Audio {
     for (let ch = 0; ch < 2; ch++) { const o = air.getChannelData(ch), a = new Float32Array(n + x); let p0 = 0, p1 = 0, p2 = 0; for (let i = 0; i < n + x; i++) { const w = Math.random() * 2 - 1; p0 = 0.997 * p0 + w * 0.029; p1 = 0.985 * p1 + w * 0.032; p2 = 0.95 * p2 + w * 0.048; a[i] = p0 + p1 + p2 + w * 0.02; } for (let i = 0; i < n; i++) { const k = i < x ? i / x : 1; o[i] = a[i] * Math.sqrt(k) + (i < x ? a[n + i] * Math.sqrt(1 - k) : 0); } }
     const breeze = (lo, hi) => { const s = c.createBufferSource(), h = c.createBiquadFilter(), l = c.createBiquadFilter(), l2 = c.createBiquadFilter(), g = c.createGain(); s.buffer = air; s.loop = true; h.type = 'highpass'; h.frequency.value = lo; h.Q.value = 0.5; l.type = 'lowpass'; l.frequency.value = hi; l.Q.value = 0.5; l2.type = 'lowpass'; l2.frequency.value = hi * 1.6; l2.Q.value = 0.5; g.gain.value = 0; s.connect(h).connect(l).connect(l2).connect(g); g.connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 10); return { f: l.frequency, g: g.gain }; };
     this.breeze = breeze(130, 420); this.grass = breeze(700, 1500);
-    // The voice of the wind: the same noise through one soft, wide band that drifts up as a gust rises and sinks as it passes.
-    const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = air; s.loop = true; b.type = 'bandpass'; b.frequency.value = 420; b.Q.value = 1.3; g.gain.value = 0; s.connect(b).connect(g); g.connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 10); this.voice = { f: b.frequency, g: g.gain };
+    // The same noise through one soft, wide band, which gives it a pitch: the voice of the wind, a swish that follows the mouse, and a deeper rush for scrolling.
+    const band = (hz, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), l = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); s.buffer = air; s.loop = true; b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = q; l.type = 'lowpass'; l.frequency.value = 1500; l.Q.value = 0.5; g.gain.value = 0; s.connect(b).connect(l).connect(g).connect(p); p.connect(this.dry); p.connect(this.send); s.start(0, Math.random() * 10); return { f: b.frequency, g: g.gain, pan: p.pan }; };
+    this.voice = band(420, 1.3); this.swish = band(520, 1); this.rush = band(260, 0.9);
   }
 
   // a metal bar: the partials of a free bar, each fading at its own speed
@@ -78,15 +80,19 @@ export class Audio {
     setTimeout(() => this.strike(1, 0.2), 1700);
   }
 
-  // Called every frame with what the world is doing. `stir` is how much the air is being moved by the mouse and the scroll, 0 to 1.
-  // It reaches the wind slowly and lifts it by about 3 dB at the very most: enough to feel alive, never a jump.
-  update({ gust, grit, dark, stir = 0 }) {
+  // Called every frame with what the world is doing. `hand` and `fall` are how fast the mouse and the page are moving, 0 to 1,
+  // already eased in main.js so they swell and fade and never snap. `side` is where the mouse is, -1 to 1.
+  update({ gust, grit, dark, hand = 0, fall = 0, side = 0 }) {
     if (!this.on) return; const t = this.ctx.currentTime, s = (p, v, k) => p.setTargetAtTime(v, t, k);
     if (BREEZE) { // gusts: three slow waves that never line up, so they come unevenly. There is always some air between them
-      const w = clamp(0.5 + 0.24 * Math.sin(t * 0.47) + 0.2 * Math.sin(t * 0.83 + 1.3) + 0.14 * Math.sin(t * 0.31 + 4)), blow = 0.3 + 0.7 * Math.pow(w, 1.4), force = Math.pow(gust, 0.45), lift = 1 + 0.4 * clamp(stir), v = BREEZE * force * lift;
+      const w = clamp(0.5 + 0.24 * Math.sin(t * 0.47) + 0.2 * Math.sin(t * 0.83 + 1.3) + 0.14 * Math.sin(t * 0.31 + 4)), blow = 0.3 + 0.7 * Math.pow(w, 1.4), force = Math.pow(gust, 0.45), v = BREEZE * force;
       s(this.breeze.g, v * blow, 0.9); s(this.breeze.f, 340 + 160 * w + 40 * force, 1.2);
       s(this.voice.g, v * 0.55 * blow * blow, 0.9); s(this.voice.f, 330 + 250 * w + 50 * force, 1.2);
       s(this.grass.g, v * 0.3 * blow * w, 0.7);
+    }
+    if (MOVES) { // the faster you go, the fuller and slightly higher it gets. Softer in still places, where it would stand out
+      const m = MOVES * Math.min(1, Math.pow(gust, 0.35)); s(this.swish.g, m * hand, 0.09); s(this.swish.f, 400 + 380 * hand, 0.15); if (this.swish.pan) s(this.swish.pan, clamp(side, -1, 1) * 0.6, 0.12);
+      s(this.rush.g, m * 1.3 * fall, 0.12); s(this.rush.f, 210 + 260 * fall, 0.2);
     }
     if (SAND) s(this.grit.g, SAND * 0.16 * (grit / (grit + 0.6)), 0.7);
     this.pads.forEach((p) => s(p.g, HUM * (0.016 + 0.013 * dark), 2.5)); // steady: it only settles to a new level from place to place

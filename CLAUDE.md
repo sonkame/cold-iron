@@ -12,7 +12,7 @@ Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonk
 - Big titles must be easy to read, sharp-edged, and still throwable. Their coloured outline should be barely noticeable.
 - Titles should look lit by the place they stand in, never flat.
 - The opening screen stays calm. The bright light belongs to the scroll past it.
-- The wind is a breeze: clearly there, with gusts, "not too calm", but never hissy or harsh. Moving the mouse or scrolling fast must never make a loud jump. (Every complaint about hiss and wooshing up to 31 December was about the first version, because the preview had not been updated. Once the owner heard the page with no wind at all, they asked for a breeze back.)
+- The wind is a breeze: clearly there, with gusts, "not too calm", but never hissy or harsh. Moving the mouse and scrolling should be heard as a soft swish of air, but never as a loud jump. (Every complaint about hiss and wooshing up to 31 December was about the first version, because the preview had not been updated. Once the owner heard the page with no wind at all, they asked for a breeze back.)
 - Explain things in plain words, with steps, and say which file to open.
 
 ## Making a change
@@ -77,9 +77,9 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - The opening mood itself is `field` in `palettes.js`.
 
 **Sound**
-- Volumes are six numbers at the top of `js/audio.js`: `BREEZE` (wind), `HUM` (low drone), `HITS` (struck metal), `STRINGS` (harp), `ENDINGS` (the chord when an ending is chosen) and `SAND` (the drum). `SAND` is 0, and at 0 its noise is never even created. Leave it off unless asked.
+- Volumes are seven numbers at the top of `js/audio.js`: `BREEZE` (wind), `MOVES` (air stirred by the mouse and by scrolling), `HUM` (low drone), `HITS` (struck metal), `STRINGS` (harp), `ENDINGS` (the chord when an ending is chosen) and `SAND` (the drum). `SAND` is 0, and at 0 its noise is never even created. Leave it off unless asked.
 - The wind is in `makeBreeze()` and `update()`: `breeze` is its body, `voice` a soft band that drifts up and down in pitch with each gust, `grass` a light rustle on top. `blow` is the gust shape; its 0.3 is how much air is left between gusts.
-- `airy` in `frame()` in `main.js` is how much the mouse and scroll stir the air. It moves slowly and may lift the wind by 3 dB at most. The first version jumped 14 to 19 dB. The hum is not told about movement at all.
+- `swish` follows the mouse, left and right too, and `rush` is a deeper one for scrolling. Their strength is `hand` and `fall` in `frame()` in `main.js`: quick to rise (0.14 s), slow to fade (0.55 s), and levelling off (`x / (x + 2.2)`) so a wild flick stays gentle. Fast movement peaks at about -32 dBA, 8 to 11 dB over the breeze; the first version jumped 14 to 19 dB and was far too loud. The hum is not told about movement at all.
 - Measured at the 60% slider: about -40 dBA on the field, gusts to -35, lulls to -45, the storm region 4 dB more.
 - The hum's tones must stay in exact 2:3:4 steps with no detune. Slightly off tones beat against each other, which was heard as a constant "woosh woosh". The ending chords must not glide in pitch or open a filter, for the same reason.
 - Anything made of noise hisses, including the echo of a click. The room echo is cut above 900 Hz and the tick of a metal hit is kept out of it.
@@ -124,7 +124,7 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - 30 Dec: wind sound remade as a soft breeze that hardly reacts to the mouse or scrolling. Still too much, so later the same day it was turned far down and made to come in slow breaths; the hum and metal hits were lowered too. Then the sounds set off by moving were calmed: harp strums, the hiss of the drum, the clang on passing the ring, and a hum that sped up. Last, the wind and sand were switched off altogether to get rid of the hiss.
 - 31 Dec: the wooshing removed. The hum no longer pulses and is much quieter, and the endings play a soft chord in place of a loud rising sweep.
 - 31 Dec: a speaker with a volume slider added beside "Sound is on". The preview artifact brought up to date.
-- 31 Dec: the wind brought back as a gusty breeze, after hearing the page with none.
+- 31 Dec: the wind brought back as a gusty breeze, after hearing the page with none. Then a soft swish for the mouse and a rush for scrolling.
 
 ## Checked, and not checked
 
