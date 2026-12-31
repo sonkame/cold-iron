@@ -11,7 +11,7 @@ Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonk
 - Big titles must be easy to read, sharp-edged, and still throwable. Their coloured outline should be barely noticeable.
 - Titles should look lit by the place they stand in, never flat.
 - The opening screen stays calm. The bright light belongs to the scroll past it.
-- The wind should sound like a calm breeze, never loud or obnoxious.
+- Sound stays quiet. The wind should be a calm breeze that is barely there; two louder versions were too obnoxious.
 - Explain things in plain words, with steps, and say which file to open.
 
 ## Making a change
@@ -75,8 +75,9 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - The opening mood itself is `field` in `palettes.js`.
 
 **Sound**
-- Wind volume: `BREEZE` at the top of `js/audio.js` (0.16 now). Tone and slow swells: `update()` in the same file. `breeze` is the body of the wind, `grass` the light rustle on top.
-- The first version jumped about 14 dB whenever the mouse moved or the page scrolled, and its pitch swept up with it. Keep `stir` gentle and the time constants at a second or more.
+- Volumes are three numbers at the top of `js/audio.js`: `BREEZE` (wind, 0.04), `HUM` (low drone, 0.3) and `HITS` (struck metal, 0.6). The harp strings have no number of their own.
+- The wind's tone and slow breaths are in `update()` in the same file. `breeze` is the body of the wind, `grass` the light rustle on top.
+- What was tried: the first version jumped about 14 dB whenever the mouse moved or the page scrolled. The second was steady but still too loud and hissy. Keep `stir` tiny, the time constants at a second or more, and near silence between breaths.
 - Overall volume: the 0.85 in `start()`.
 
 **Speed**
@@ -110,7 +111,7 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - 26 Dec: opening screen calmed; the blaze moved to the scroll past it.
 - 26 Dec: moved to this repository, then `cold-iron.html` and its build script added.
 - 26 Dec: these notes, `tools/check.mjs` and `tools/three-entry.js` added.
-- 30 Dec: wind sound remade as a soft breeze that hardly reacts to the mouse or scrolling.
+- 30 Dec: wind sound remade as a soft breeze that hardly reacts to the mouse or scrolling. Still too much, so later the same day it was turned far down and made to come in slow breaths; the hum and metal hits were lowered too.
 
 ## Checked, and not checked
 

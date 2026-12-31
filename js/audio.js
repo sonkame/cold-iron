@@ -4,7 +4,10 @@ import { clamp } from './util.js';
 const SCALE = [0, 3, 5, 7, 10]; // minor pentatonic, in semitones
 export const note = (deg, root = 73.42) => root * Math.pow(2, (Math.floor(deg / 5) * 12 + SCALE[((deg % 5) + 5) % 5]) / 12);
 
-const BREEZE = 0.16; // how loud the wind is: 0 is silent, 0.1 fainter, 0.25 clearly louder
+// How loud things are. 0 is silent, and doubling a number is a clear step up.
+const BREEZE = 0.04;  // the wind
+const HUM = 0.3;      // the low drone under everything
+const HITS = 0.6;     // struck metal
 
 export class Audio {
   constructor() { this.on = false; this.last = 0; }
@@ -19,12 +22,13 @@ export class Audio {
       const nb = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), d = nb.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048; d[i] = (b0 + b1 + b2 + w * 0.02) * 1.6; }
       const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 3); return { f: fl.frequency, g: g.gain }; };
       this.grit = bed('highpass', 2600, 0.6); this.low = bed('lowpass', 90, 0.7);
-      // The breeze: soft noise, different in each ear, trimmed at both ends so it can neither rumble nor hiss.
+      // The breeze: soft noise, different in each ear, trimmed at both ends so it can neither rumble nor hiss. The top is cut twice over,
+      // because anything steady up there sounds like a badly tuned radio.
       // The end of the loop is faded into its beginning, so the seam cannot be heard.
       const sr = c.sampleRate, n = sr * 11, x = sr, air = c.createBuffer(2, n, sr);
       for (let ch = 0; ch < 2; ch++) { const o = air.getChannelData(ch), a = new Float32Array(n + x); let p0 = 0, p1 = 0, p2 = 0; for (let i = 0; i < n + x; i++) { const w = Math.random() * 2 - 1; p0 = 0.997 * p0 + w * 0.029; p1 = 0.985 * p1 + w * 0.032; p2 = 0.95 * p2 + w * 0.048; a[i] = p0 + p1 + p2 + w * 0.02; } for (let i = 0; i < n; i++) { const k = i < x ? i / x : 1; o[i] = a[i] * Math.sqrt(k) + (i < x ? a[n + i] * Math.sqrt(1 - k) : 0); } }
-      const breeze = (lo, hi) => { const s = c.createBufferSource(), h = c.createBiquadFilter(), l = c.createBiquadFilter(), g = c.createGain(); s.buffer = air; s.loop = true; h.type = 'highpass'; h.frequency.value = lo; h.Q.value = 0.5; l.type = 'lowpass'; l.frequency.value = hi; l.Q.value = 0.5; g.gain.value = 0; s.connect(h).connect(l).connect(g); g.connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 10); return { f: l.frequency, g: g.gain }; };
-      this.breeze = breeze(130, 420); this.grass = breeze(900, 2600);
+      const breeze = (lo, hi) => { const s = c.createBufferSource(), h = c.createBiquadFilter(), l = c.createBiquadFilter(), l2 = c.createBiquadFilter(), g = c.createGain(); s.buffer = air; s.loop = true; h.type = 'highpass'; h.frequency.value = lo; h.Q.value = 0.5; l.type = 'lowpass'; l.frequency.value = hi; l.Q.value = 0.5; l2.type = 'lowpass'; l2.frequency.value = hi * 1.6; l2.Q.value = 0.5; g.gain.value = 0; s.connect(h).connect(l).connect(l2).connect(g); g.connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 10); return { f: l.frequency, g: g.gain }; };
+      this.breeze = breeze(130, 380); this.grass = breeze(600, 1300);
       this.pads = [73.42, 110, 146.83].map((f, i) => { const g = c.createGain(); g.gain.value = 0; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; for (const dt of [-4, 3]) { const o = c.createOscillator(); o.type = i ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = dt + i; o.connect(lp); o.start(); } lp.connect(g).connect(this.dry); g.connect(this.send); return { g: g.gain, f: lp.frequency }; });
       this.strings = new Map();
     }
@@ -36,8 +40,8 @@ export class Audio {
   strike(size = 0.5, power = 0.6, pan = 0) {
     if (!this.on) return; const c = this.ctx, t = c.currentTime; if (t - this.last < 0.025) return; this.last = t;
     const f = 180 * Math.pow(2, (1 - size) * 2.3) * (0.985 + Math.random() * 0.03), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = clamp(pan, -0.8, 0.8); g.connect(p); p.connect(this.dry); p.connect(this.send);
-    [1, 2.756, 5.404, 8.933, 13.34].forEach((r, i) => { if (f * r > 15000) return; const o = c.createOscillator(), e = c.createGain(), dur = (3.6 * (0.4 + size)) / (1 + i * 0.95); o.frequency.value = f * r; o.detune.value = Math.random() * 6; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime((power * 0.23 * Math.pow(0.62 + power * 0.25, i)) / (1 + i * 0.25), t + 0.002); e.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(e).connect(g); o.start(t); o.stop(t + dur + 0.05); });
-    const n = c.createBufferSource(), nl = (c.sampleRate * 0.03) | 0, b = c.createBuffer(1, nl, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < nl; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nl, 4); n.buffer = b; const ng = c.createGain(); ng.gain.value = power * 0.35; n.connect(ng).connect(g); n.start(t);
+    [1, 2.756, 5.404, 8.933, 13.34].forEach((r, i) => { if (f * r > 15000) return; const o = c.createOscillator(), e = c.createGain(), dur = (3.6 * (0.4 + size)) / (1 + i * 0.95); o.frequency.value = f * r; o.detune.value = Math.random() * 6; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime((HITS * power * 0.23 * Math.pow(0.62 + power * 0.25, i)) / (1 + i * 0.25), t + 0.002); e.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(e).connect(g); o.start(t); o.stop(t + dur + 0.05); });
+    const n = c.createBufferSource(), nl = (c.sampleRate * 0.03) | 0, b = c.createBuffer(1, nl, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < nl; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nl, 4); n.buffer = b; const ng = c.createGain(); ng.gain.value = HITS * power * 0.35; n.connect(ng).connect(g); n.start(t);
   }
 
   // a plucked wire (Karplus–Strong), rendered once per pitch and reused
@@ -56,12 +60,12 @@ export class Audio {
   // called every frame with what the world is doing
   update({ gust, breath, wind, grit, dark, heat }) {
     if (!this.on) return; const t = this.ctx.currentTime, s = (p, v, k = 0.25) => p.setTargetAtTime(v, t, k);
-    // Two slow swells that never line up, so the breeze comes and goes by itself. Moving about only stirs it a little, and gently:
-    // `stir` can never pass 1, and every change takes a second or more, so it cannot jump out at anyone.
-    const swell = 0.5 + 0.28 * Math.sin(t * 0.52) + 0.22 * Math.sin(t * 0.29 + 1.3), force = Math.sqrt(gust), stir = wind / (wind + 0.8);
-    s(this.breeze.g, BREEZE * force * (0.45 + 0.55 * swell + 0.35 * stir), 1.3); s(this.breeze.f, 340 + 130 * swell + 60 * force, 1.6);
-    s(this.grass.g, BREEZE * 0.3 * force * (0.25 + 0.75 * swell + 0.5 * stir), 1);
-    s(this.grit.g, clamp(grit * 0.35, 0, 0.16), 0.08); s(this.low.g, 0.07 + 0.1 * dark);
-    this.pads.forEach((p, i) => { s(p.g, (0.016 + 0.013 * dark) * (0.65 + 0.5 * Math.sin(breath * 3.1 + i)), 0.6); s(p.f, 190 + 260 * breath + heat * 700, 0.5); });
+    // The wind comes in slow breaths with near silence between them: two swells that never line up, and only their peaks are heard.
+    // Moving about hardly stirs it. `stir` can never pass 1, and every change takes a second or more, so nothing jumps out.
+    const swell = Math.pow(0.5 + 0.28 * Math.sin(t * 0.52) + 0.22 * Math.sin(t * 0.29 + 1.3), 1.6), force = Math.pow(gust, 0.3), stir = wind / (wind + 0.8);
+    s(this.breeze.g, BREEZE * force * (0.14 + 0.86 * swell + 0.12 * stir), 1.4); s(this.breeze.f, 300 + 120 * swell + 30 * force, 1.6);
+    s(this.grass.g, BREEZE * 0.16 * force * (0.05 + 0.95 * swell), 1.2);
+    s(this.grit.g, clamp(grit * 0.35, 0, 0.16), 0.08); s(this.low.g, HUM * (0.07 + 0.1 * dark));
+    this.pads.forEach((p, i) => { s(p.g, HUM * (0.016 + 0.013 * dark) * (0.65 + 0.5 * Math.sin(breath * 3.1 + i)), 0.6); s(p.f, 190 + 260 * breath + heat * 700, 0.5); });
   }
 }
