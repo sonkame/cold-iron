@@ -1,8 +1,10 @@
-// Every sound is synthesised here: struck bars, plucked strings, wind, grit and a slow drone. Nothing is sampled.
+// Every sound is synthesised here: struck bars, plucked strings, a soft breeze, grit and a slow drone. Nothing is sampled.
 import { clamp } from './util.js';
 
 const SCALE = [0, 3, 5, 7, 10]; // minor pentatonic, in semitones
 export const note = (deg, root = 73.42) => root * Math.pow(2, (Math.floor(deg / 5) * 12 + SCALE[((deg % 5) + 5) % 5]) / 12);
+
+const BREEZE = 0.16; // how loud the wind is: 0 is silent, 0.1 fainter, 0.25 clearly louder
 
 export class Audio {
   constructor() { this.on = false; this.last = 0; }
@@ -16,7 +18,13 @@ export class Audio {
       this.room = c.createConvolver(); this.room.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.55; this.room.connect(wet).connect(this.out); this.dry = c.createGain(); this.dry.connect(this.out); this.send = c.createGain(); this.send.gain.value = 0.8; this.send.connect(this.room);
       const nb = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), d = nb.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048; d[i] = (b0 + b1 + b2 + w * 0.02) * 1.6; }
       const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 3); return { f: fl.frequency, g: g.gain }; };
-      this.windA = bed('bandpass', 260, 0.9); this.windB = bed('bandpass', 720, 2.6); this.grit = bed('highpass', 2600, 0.6); this.low = bed('lowpass', 90, 0.7);
+      this.grit = bed('highpass', 2600, 0.6); this.low = bed('lowpass', 90, 0.7);
+      // The breeze: soft noise, different in each ear, trimmed at both ends so it can neither rumble nor hiss.
+      // The end of the loop is faded into its beginning, so the seam cannot be heard.
+      const sr = c.sampleRate, n = sr * 11, x = sr, air = c.createBuffer(2, n, sr);
+      for (let ch = 0; ch < 2; ch++) { const o = air.getChannelData(ch), a = new Float32Array(n + x); let p0 = 0, p1 = 0, p2 = 0; for (let i = 0; i < n + x; i++) { const w = Math.random() * 2 - 1; p0 = 0.997 * p0 + w * 0.029; p1 = 0.985 * p1 + w * 0.032; p2 = 0.95 * p2 + w * 0.048; a[i] = p0 + p1 + p2 + w * 0.02; } for (let i = 0; i < n; i++) { const k = i < x ? i / x : 1; o[i] = a[i] * Math.sqrt(k) + (i < x ? a[n + i] * Math.sqrt(1 - k) : 0); } }
+      const breeze = (lo, hi) => { const s = c.createBufferSource(), h = c.createBiquadFilter(), l = c.createBiquadFilter(), g = c.createGain(); s.buffer = air; s.loop = true; h.type = 'highpass'; h.frequency.value = lo; h.Q.value = 0.5; l.type = 'lowpass'; l.frequency.value = hi; l.Q.value = 0.5; g.gain.value = 0; s.connect(h).connect(l).connect(g); g.connect(this.dry); g.connect(this.send); s.start(0, Math.random() * 10); return { f: l.frequency, g: g.gain }; };
+      this.breeze = breeze(130, 420); this.grass = breeze(900, 2600);
       this.pads = [73.42, 110, 146.83].map((f, i) => { const g = c.createGain(); g.gain.value = 0; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; for (const dt of [-4, 3]) { const o = c.createOscillator(); o.type = i ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = dt + i; o.connect(lp); o.start(); } lp.connect(g).connect(this.dry); g.connect(this.send); return { g: g.gain, f: lp.frequency }; });
       this.strings = new Map();
     }
@@ -48,7 +56,11 @@ export class Audio {
   // called every frame with what the world is doing
   update({ gust, breath, wind, grit, dark, heat }) {
     if (!this.on) return; const t = this.ctx.currentTime, s = (p, v, k = 0.25) => p.setTargetAtTime(v, t, k);
-    s(this.windA.g, 0.05 + 0.06 * gust * (0.6 + 0.5 * breath) + Math.min(0.3, wind * 0.9)); s(this.windA.f, 200 + 120 * gust + wind * 900); s(this.windB.g, 0.012 * gust + Math.min(0.1, wind * 0.35)); s(this.windB.f, 560 + 320 * breath * gust + wind * 1500);
+    // Two slow swells that never line up, so the breeze comes and goes by itself. Moving about only stirs it a little, and gently:
+    // `stir` can never pass 1, and every change takes a second or more, so it cannot jump out at anyone.
+    const swell = 0.5 + 0.28 * Math.sin(t * 0.52) + 0.22 * Math.sin(t * 0.29 + 1.3), force = Math.sqrt(gust), stir = wind / (wind + 0.8);
+    s(this.breeze.g, BREEZE * force * (0.45 + 0.55 * swell + 0.35 * stir), 1.3); s(this.breeze.f, 340 + 130 * swell + 60 * force, 1.6);
+    s(this.grass.g, BREEZE * 0.3 * force * (0.25 + 0.75 * swell + 0.5 * stir), 1);
     s(this.grit.g, clamp(grit * 0.35, 0, 0.16), 0.08); s(this.low.g, 0.07 + 0.1 * dark);
     this.pads.forEach((p, i) => { s(p.g, (0.016 + 0.013 * dark) * (0.65 + 0.5 * Math.sin(breath * 3.1 + i)), 0.6); s(p.f, 190 + 260 * breath + heat * 700, 0.5); });
   }

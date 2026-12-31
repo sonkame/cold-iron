@@ -1,6 +1,6 @@
 # Cold Iron: notes for whoever works on this next
 
-Read this first. It carries everything learned while building the site, so work can go on in a new chat with no other history. Last updated 26 December 2026.
+Read this first. It carries everything learned while building the site, so work can go on in a new chat with no other history. Last updated 30 December 2026.
 
 Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonkame/cold-iron, branch `main`. The aim is a page that feels like a living thing: everything can be scrolled, hovered, touched, pulled, struck or thrown, with real physics behind it. The first inspirations were https://www.3dyco.com/personal/the-imperative-to-fall and https://www.scrolltide.co/.
 
@@ -11,6 +11,7 @@ Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonk
 - Big titles must be easy to read, sharp-edged, and still throwable. Their coloured outline should be barely noticeable.
 - Titles should look lit by the place they stand in, never flat.
 - The opening screen stays calm. The bright light belongs to the scroll past it.
+- The wind should sound like a calm breeze, never loud or obnoxious.
 - Explain things in plain words, with steps, and say which file to open.
 
 ## Making a change
@@ -73,6 +74,11 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - In `frame()` in `main.js`, by the comment "the opening screen stays calm". `past` goes from 0 to 1 between 1.1 and 0.75 screens before BROKEN. `capRing` 0.4, `capBlade` 0.6 and `heatK` 0.25 are the calm values; 2, 2 and 1 are full.
 - The opening mood itself is `field` in `palettes.js`.
 
+**Sound**
+- Wind volume: `BREEZE` at the top of `js/audio.js` (0.16 now). Tone and slow swells: `update()` in the same file. `breeze` is the body of the wind, `grass` the light rustle on top.
+- The first version jumped about 14 dB whenever the mouse moved or the page scrolled, and its pitch swept up with it. Keep `stir` gentle and the time constants at a second or more.
+- Overall volume: the 0.85 in `start()`.
+
 **Speed**
 - `tier()` in `main.js` picks grass, shards and resolution from the graphics card. `stageAdapt()` lowers sharpness when frames run late.
 - Press the backtick key, or open with `#stats`, for a frame rate readout.
@@ -104,10 +110,13 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - 26 Dec: opening screen calmed; the blaze moved to the scroll past it.
 - 26 Dec: moved to this repository, then `cold-iron.html` and its build script added.
 - 26 Dec: these notes, `tools/check.mjs` and `tools/three-entry.js` added.
+- 30 Dec: wind sound remade as a soft breeze that hardly reacts to the mouse or scrolling.
 
 ## Checked, and not checked
 
 Checked in Chrome: every section on desktop and at phone size without errors; the single file opened from disk, grains included. An earlier version ran at 60 fps on the owner's laptop.
+
+The breeze was measured from rendered audio, not judged by ear.
 
 Not checked: frame rate since the title and lighting changes; a real phone; Safari, Firefox or Edge; hosting on GitHub Pages (not switched on).
 
