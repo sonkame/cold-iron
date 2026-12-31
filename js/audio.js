@@ -13,7 +13,10 @@ const ENDINGS = 0.2;  // the chord when an ending is chosen
 const SAND = 0;       // the grains in the drum. Off for the same reason; 0.25 is a soft pouring sound
 
 export class Audio {
-  constructor() { this.on = false; this.last = 0; }
+  constructor() { this.on = false; this.last = 0; this.level = 0.6; }
+  // the volume slider, 0 to 1. 0.6 is the level everything above was balanced at; the curve is squared because ears hear it that way
+  volume(v) { this.level = clamp(v); if (this.on) this.out.gain.setTargetAtTime(this.gain(), this.ctx.currentTime, 0.05); }
+  gain() { return 0.85 * Math.pow(this.level / 0.6, 2); }
   async start() {
     if (!this.ctx) {
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; const c = (this.ctx = new C());
@@ -29,7 +32,7 @@ export class Audio {
       this.pads = [73.42, 110.13, 146.84].map((f) => { const g = c.createGain(), lp = c.createBiquadFilter(), o = c.createOscillator(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 240; lp.Q.value = 0.5; o.type = 'triangle'; o.frequency.value = f; o.connect(lp).connect(g).connect(this.dry); o.start(); return { g: g.gain }; });
       this.strings = new Map();
     }
-    await this.ctx.resume(); this.on = true; this.out.gain.setTargetAtTime(0.85, this.ctx.currentTime, 0.4); return true;
+    await this.ctx.resume(); this.on = true; this.out.gain.setTargetAtTime(this.gain(), this.ctx.currentTime, 0.4); return true;
   }
   stop() { this.on = false; if (this.ctx) this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15); }
 

@@ -241,7 +241,20 @@ $('#restart').addEventListener('click', () => {
 // the best place to stand in each section; also reachable from outside, as in …#die
 const spots = { field: () => 0, broken: () => Y.broken + 0.36 * H, wander: () => Y.wander + 0.36 * H, become: () => Y.hh + 0.35 * H, die: () => Y.dh + 0.4 * H, mend: () => Y.mh + 0.3 * H, again: () => Y.again + 0.36 * H };
 $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { const f = spots[a.getAttribute('href').slice(1)]; if (!f || !ready) return; e.preventDefault(); scroll.go(f()); }));
-$('#sound').addEventListener('click', async () => { const b = $('#sound'); if (audio.on) audio.stop(); else await audio.start(); b.setAttribute('aria-pressed', audio.on); b.textContent = audio.on ? 'Sound is on' : 'Sound is off'; if (audio.on) audio.strike(0.9, 0.6); });
+// sound: the words switch it, the speaker opens the volume. The chosen volume is remembered in this browser.
+{ const box = $('#volume'), words = $('#sound'), speaker = $('#speaker'), slide = $('#slide input'); let pinned = false, over = false, away = 0, back = 0.6;
+  const draw = () => { const v = audio.level; words.setAttribute('aria-pressed', audio.on); words.textContent = audio.on ? 'Sound is on' : 'Sound is off'; slide.value = Math.round(v * 100); slide.setAttribute('aria-valuetext', `${slide.value}%`); box.style.setProperty('--v', v); box.dataset.level = !audio.on || v < 0.005 ? 'none' : v < 0.45 ? 'low' : 'high'; };
+  const show = () => { const open = pinned || over; box.classList.toggle('out', open); speaker.setAttribute('aria-expanded', open); };
+  const keep = () => { const v = audio.level; if (v >= 0.1) back = v; try { localStorage.setItem('cold-iron-volume', v || back); } catch {} }; // `back` is where the words return to after sliding to nothing
+  const turn = async (on) => { if (on === audio.on) return; if (on) await audio.start(); else audio.stop(); };
+  words.addEventListener('click', async () => { if (!audio.on && audio.level < 0.005) audio.volume(back); await turn(!audio.on); draw(); if (audio.on) audio.strike(0.9, 0.6); });
+  slide.addEventListener('input', async () => { audio.volume(slide.value / 100); draw(); await turn(audio.level > 0); draw(); }); // sliding up switches the sound on, sliding to nothing switches it off
+  slide.addEventListener('change', () => { keep(); audio.strike(0.7, 0.3); }); // one soft note on letting go, to judge the level by
+  speaker.addEventListener('click', () => { pinned = !pinned; if (!pinned) over = false; show(); });
+  for (const e of [speaker, $('#slide')]) { e.addEventListener('pointerenter', (p) => { if (p.pointerType !== 'mouse') return; clearTimeout(away); over = true; show(); }); e.addEventListener('pointerleave', () => { clearTimeout(away); away = setTimeout(() => { over = false; show(); }, 350); }); }
+  addEventListener('pointerdown', (e) => { if (pinned && !box.contains(e.target)) { pinned = false; show(); } });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pinned) { pinned = over = false; show(); speaker.focus(); } });
+  try { const v = parseFloat(localStorage.getItem('cold-iron-volume')); if (v > 0 && v <= 1) { audio.volume(v); back = Math.max(v, 0.1); } } catch {} draw(); }
 
 /* ================= pointer ================= */
 let mode = null, downAt = 0, moved = 0, lastSay = '';

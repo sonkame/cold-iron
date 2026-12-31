@@ -50,6 +50,24 @@ header .name{font:600 28px/44px "Grenze Gotisch",serif;text-decoration:none}
 header p{color:var(--dim);font-size:17px;margin-right:auto;text-shadow:0 0 14px #050809;transition:opacity .6s}
 body:not([data-at=field],[data-at=again]) header p{opacity:0}
 header button{font-size:17px}
+/* volume: a speaker, and a blade that slides out under it */
+#volume{display:flex;align-items:center;gap:6px;--v:.6}
+#speaker{display:grid;place-items:center;width:44px;height:44px;margin-right:-9px;padding:0}
+#speaker::after{display:none}
+#speaker svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-miterlimit:8;filter:drop-shadow(0 0 5px #050809);overflow:visible}
+#speaker .horn{fill:currentColor;stroke:none}
+#speaker .low,#speaker .high,#speaker .none{opacity:0;transition:opacity .2s}
+#volume[data-level=low] .low,#volume[data-level=high] .low,#volume[data-level=high] .high,#volume[data-level=none] .none{opacity:1}
+#slide{position:absolute;right:-9px;top:100%;width:190px;height:44px;padding:0 9px;opacity:0;visibility:hidden;clip-path:inset(-20px -20px -20px 100%);transition:opacity .2s,clip-path .4s cubic-bezier(.2,.9,.2,1),visibility 0s .4s}
+#volume.out #slide{opacity:1;visibility:visible;clip-path:inset(-20px);transition-delay:0s}
+#slide::before{content:"";position:absolute;inset:-6px -14px;background:radial-gradient(closest-side,rgb(6 10 11/.72),rgb(6 10 11/.5) 60%,transparent)}
+#slide::after{content:"";position:absolute;left:9px;right:9px;top:18px;height:8px;clip-path:polygon(0 50%,100% 0,97% 50%,100% 100%);background:linear-gradient(90deg,var(--ember) calc(8px + var(--v)*(100% - 16px)),#6d746e 0);pointer-events:none}
+#slide input{appearance:none;-webkit-appearance:none;position:relative;z-index:1;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:none}
+#slide input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;background:var(--ash);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#slide input::-moz-range-thumb{width:16px;height:26px;border:0;border-radius:0;background:var(--ash);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#slide input::-moz-range-track{background:none}
+#slide input:hover::-webkit-slider-thumb,#slide input:active::-webkit-slider-thumb{background:#fff}
+#slide input:focus-visible{outline-offset:-6px}
 #marks{position:fixed;z-index:3;right:calc(var(--gut)*.36);top:50%;translate:0 -50%;display:grid}
 #marks a{display:flex;align-items:center;justify-content:flex-end;height:34px;padding-left:20px;font-size:17px;color:transparent;text-decoration:none;transition:color .35s}
 #marks a::after{content:"";width:26px;height:4px;margin-left:12px;background:var(--dim);clip-path:polygon(0 50%,88% 0,100% 50%,88% 100%);transform:scaleX(var(--s,.5));transform-origin:100% 50%;transition:transform .6s cubic-bezier(.2,.9,.2,1),background .5s}

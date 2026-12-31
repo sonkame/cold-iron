@@ -6,7 +6,7 @@ Cold Iron is an unofficial, one-page Elden Ring tribute: https://github.com/sonk
 
 ## How the owner wants it handled
 
-- **Every change goes into this repository**, committed and pushed to `main`. The site first lived as a private Claude artifact; do not update that any more.
+- **Every change goes into this repository**, committed and pushed to `main`. The site first lived as a private Claude artifact; do not update that any more unless asked. It still holds the 26 December version, so if the owner says a change did not work, first ask which copy they have open.
 - **`cold-iron.html` must always be current.** It is the whole site in one file, there so the owner can download, open and edit it.
 - Big titles must be easy to read, sharp-edged, and still throwable. Their coloured outline should be barely noticeable.
 - Titles should look lit by the place they stand in, never flat.
@@ -82,7 +82,8 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - `pluck()` makes notes softer the faster they come. Without that, sweeping the mouse over the harp plays 20 notes a second and was 40 dB above the background.
 - Scrolling through the ring plays one `strike` in `frame()` in `main.js` (0.25 going down, 0.15 going up).
 - When checking sound, include the `strike()` and `pluck()` calls, not only `update()`. Leaving them out hid the real culprits twice.
-- Overall volume: the 0.85 in `start()`.
+- The visitor's own volume: the speaker beside "Sound is on" (`#volume` in `index.html`, the block under the comment "sound:" in `main.js`, the "volume" rules in `site.css`). It opens on hover, tap or Enter, starts at 60%, and is remembered in localStorage as `cold-iron-volume`. 60% is the level the six numbers were balanced at.
+- Overall volume: the 0.85 in `gain()`.
 
 **Speed**
 - `tier()` in `main.js` picks grass, shards and resolution from the graphics card. `stageAdapt()` lowers sharpness when frames run late.
@@ -103,6 +104,7 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
   ```
 - Instance order in `iron.js`: 0 to 55 title blades, then 8 spares (string weights, then drum paddles), then 18 banner posts and bars, then the shards from `NB` up.
 - With `#test` in the address the page stands still until `coldIron.frame(1/60)` is called. That is how the check script gets steady pictures. The grains look neatly stacked in those pictures because their worker has had no real time to run; that is not a bug.
+- `.open` is already the style of the big section openings. Do not use it as a state class; the volume blade uses `.out`.
 - `window.coldIron` exposes everything for poking at in the console.
 - People who ask for reduced motion get a calmer page. Keep that working.
 
@@ -117,6 +119,7 @@ No framework and no build step for the site itself. WebGL2 through three.js 0.18
 - 26 Dec: these notes, `tools/check.mjs` and `tools/three-entry.js` added.
 - 30 Dec: wind sound remade as a soft breeze that hardly reacts to the mouse or scrolling. Still too much, so later the same day it was turned far down and made to come in slow breaths; the hum and metal hits were lowered too. Then the sounds set off by moving were calmed: harp strums, the hiss of the drum, the clang on passing the ring, and a hum that sped up. Last, the wind and sand were switched off altogether to get rid of the hiss.
 - 31 Dec: the wooshing removed. The hum no longer pulses and is much quieter, and the endings play a soft chord in place of a loud rising sweep.
+- 31 Dec: a speaker with a volume slider added beside "Sound is on".
 
 ## Checked, and not checked
 

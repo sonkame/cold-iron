@@ -17,7 +17,13 @@
 <header>
   <a class="name" href="#field">Cold Iron</a>
   <p>An unofficial Elden Ring tribute<span id="journey"></span></p>
-  <button id="sound" type="button" aria-pressed="false">Sound is off</button>
+  <div id="volume">
+    <button id="sound" type="button" aria-pressed="false">Sound is off</button>
+    <button id="speaker" type="button" aria-label="Volume" aria-expanded="false" aria-controls="slide">
+      <svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true"><path class="horn" d="M1.5 9 6 8.2 13.5 2.5V21.5L6 15.8 1.5 15Z"/><path class="low" d="M16.5 8.6 18.4 12 16.5 15.4"/><path class="high" d="M20 5.2 23.8 12 20 18.8"/><path class="none" d="M17 8.6 23.6 15.4M23.6 8.6 17 15.4"/></svg>
+    </button>
+    <div id="slide"><input type="range" min="0" max="100" step="1" value="60" aria-label="Volume"></div>
+  </div>
 </header>
 
 <nav id="marks" aria-label="Sections">

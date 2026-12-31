@@ -67,6 +67,24 @@ header .name{font:600 28px/44px "Grenze Gotisch",serif;text-decoration:none}
 header p{color:var(--dim);font-size:17px;margin-right:auto;text-shadow:0 0 14px #050809;transition:opacity .6s}
 body:not([data-at=field],[data-at=again]) header p{opacity:0}
 header button{font-size:17px}
+/* volume: a speaker, and a blade that slides out under it */
+#volume{display:flex;align-items:center;gap:6px;--v:.6}
+#speaker{display:grid;place-items:center;width:44px;height:44px;margin-right:-9px;padding:0}
+#speaker::after{display:none}
+#speaker svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-miterlimit:8;filter:drop-shadow(0 0 5px #050809);overflow:visible}
+#speaker .horn{fill:currentColor;stroke:none}
+#speaker .low,#speaker .high,#speaker .none{opacity:0;transition:opacity .2s}
+#volume[data-level=low] .low,#volume[data-level=high] .low,#volume[data-level=high] .high,#volume[data-level=none] .none{opacity:1}
+#slide{position:absolute;right:-9px;top:100%;width:190px;height:44px;padding:0 9px;opacity:0;visibility:hidden;clip-path:inset(-20px -20px -20px 100%);transition:opacity .2s,clip-path .4s cubic-bezier(.2,.9,.2,1),visibility 0s .4s}
+#volume.out #slide{opacity:1;visibility:visible;clip-path:inset(-20px);transition-delay:0s}
+#slide::before{content:"";position:absolute;inset:-6px -14px;background:radial-gradient(closest-side,rgb(6 10 11/.72),rgb(6 10 11/.5) 60%,transparent)}
+#slide::after{content:"";position:absolute;left:9px;right:9px;top:18px;height:8px;clip-path:polygon(0 50%,100% 0,97% 50%,100% 100%);background:linear-gradient(90deg,var(--ember) calc(8px + var(--v)*(100% - 16px)),#6d746e 0);pointer-events:none}
+#slide input{appearance:none;-webkit-appearance:none;position:relative;z-index:1;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:none}
+#slide input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;background:var(--ash);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#slide input::-moz-range-thumb{width:16px;height:26px;border:0;border-radius:0;background:var(--ash);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#slide input::-moz-range-track{background:none}
+#slide input:hover::-webkit-slider-thumb,#slide input:active::-webkit-slider-thumb{background:#fff}
+#slide input:focus-visible{outline-offset:-6px}
 #marks{position:fixed;z-index:3;right:calc(var(--gut)*.36);top:50%;translate:0 -50%;display:grid}
 #marks a{display:flex;align-items:center;justify-content:flex-end;height:34px;padding-left:20px;font-size:17px;color:transparent;text-decoration:none;transition:color .35s}
 #marks a::after{content:"";width:26px;height:4px;margin-left:12px;background:var(--dim);clip-path:polygon(0 50%,88% 0,100% 50%,88% 100%);transform:scaleX(var(--s,.5));transform-origin:100% 50%;transition:transform .6s cubic-bezier(.2,.9,.2,1),background .5s}
@@ -210,7 +228,13 @@ footer a{display:inline-block}
 <header>
   <a class="name" href="#field">Cold Iron</a>
   <p>An unofficial Elden Ring tribute<span id="journey"></span></p>
-  <button id="sound" type="button" aria-pressed="false">Sound is off</button>
+  <div id="volume">
+    <button id="sound" type="button" aria-pressed="false">Sound is off</button>
+    <button id="speaker" type="button" aria-label="Volume" aria-expanded="false" aria-controls="slide">
+      <svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true"><path class="horn" d="M1.5 9 6 8.2 13.5 2.5V21.5L6 15.8 1.5 15Z"/><path class="low" d="M16.5 8.6 18.4 12 16.5 15.4"/><path class="high" d="M20 5.2 23.8 12 20 18.8"/><path class="none" d="M17 8.6 23.6 15.4M23.6 8.6 17 15.4"/></svg>
+    </button>
+    <div id="slide"><input type="range" min="0" max="100" step="1" value="60" aria-label="Volume"></div>
+  </div>
 </header>
 
 <nav id="marks" aria-label="Sections">
@@ -2075,7 +2099,10 @@ const ENDINGS = 0.2;  // the chord when an ending is chosen
 const SAND = 0;       // the grains in the drum. Off for the same reason; 0.25 is a soft pouring sound
 
 class Audio {
-  constructor() { this.on = false; this.last = 0; }
+  constructor() { this.on = false; this.last = 0; this.level = 0.6; }
+  // the volume slider, 0 to 1. 0.6 is the level everything above was balanced at; the curve is squared because ears hear it that way
+  volume(v) { this.level = clamp(v); if (this.on) this.out.gain.setTargetAtTime(this.gain(), this.ctx.currentTime, 0.05); }
+  gain() { return 0.85 * Math.pow(this.level / 0.6, 2); }
   async start() {
     if (!this.ctx) {
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; const c = (this.ctx = new C());
@@ -2091,7 +2118,7 @@ class Audio {
       this.pads = [73.42, 110.13, 146.84].map((f) => { const g = c.createGain(), lp = c.createBiquadFilter(), o = c.createOscillator(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 240; lp.Q.value = 0.5; o.type = 'triangle'; o.frequency.value = f; o.connect(lp).connect(g).connect(this.dry); o.start(); return { g: g.gain }; });
       this.strings = new Map();
     }
-    await this.ctx.resume(); this.on = true; this.out.gain.setTargetAtTime(0.85, this.ctx.currentTime, 0.4); return true;
+    await this.ctx.resume(); this.on = true; this.out.gain.setTargetAtTime(this.gain(), this.ctx.currentTime, 0.4); return true;
   }
   stop() { this.on = false; if (this.ctx) this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15); }
 
@@ -2490,7 +2517,20 @@ $('#restart').addEventListener('click', () => {
 // the best place to stand in each section; also reachable from outside, as in …#die
 const spots = { field: () => 0, broken: () => Y.broken + 0.36 * H, wander: () => Y.wander + 0.36 * H, become: () => Y.hh + 0.35 * H, die: () => Y.dh + 0.4 * H, mend: () => Y.mh + 0.3 * H, again: () => Y.again + 0.36 * H };
 $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { const f = spots[a.getAttribute('href').slice(1)]; if (!f || !ready) return; e.preventDefault(); scroll.go(f()); }));
-$('#sound').addEventListener('click', async () => { const b = $('#sound'); if (audio.on) audio.stop(); else await audio.start(); b.setAttribute('aria-pressed', audio.on); b.textContent = audio.on ? 'Sound is on' : 'Sound is off'; if (audio.on) audio.strike(0.9, 0.6); });
+// sound: the words switch it, the speaker opens the volume. The chosen volume is remembered in this browser.
+{ const box = $('#volume'), words = $('#sound'), speaker = $('#speaker'), slide = $('#slide input'); let pinned = false, over = false, away = 0, back = 0.6;
+  const draw = () => { const v = audio.level; words.setAttribute('aria-pressed', audio.on); words.textContent = audio.on ? 'Sound is on' : 'Sound is off'; slide.value = Math.round(v * 100); slide.setAttribute('aria-valuetext', `${slide.value}%`); box.style.setProperty('--v', v); box.dataset.level = !audio.on || v < 0.005 ? 'none' : v < 0.45 ? 'low' : 'high'; };
+  const show = () => { const open = pinned || over; box.classList.toggle('out', open); speaker.setAttribute('aria-expanded', open); };
+  const keep = () => { const v = audio.level; if (v >= 0.1) back = v; try { localStorage.setItem('cold-iron-volume', v || back); } catch {} }; // `back` is where the words return to after sliding to nothing
+  const turn = async (on) => { if (on === audio.on) return; if (on) await audio.start(); else audio.stop(); };
+  words.addEventListener('click', async () => { if (!audio.on && audio.level < 0.005) audio.volume(back); await turn(!audio.on); draw(); if (audio.on) audio.strike(0.9, 0.6); });
+  slide.addEventListener('input', async () => { audio.volume(slide.value / 100); draw(); await turn(audio.level > 0); draw(); }); // sliding up switches the sound on, sliding to nothing switches it off
+  slide.addEventListener('change', () => { keep(); audio.strike(0.7, 0.3); }); // one soft note on letting go, to judge the level by
+  speaker.addEventListener('click', () => { pinned = !pinned; if (!pinned) over = false; show(); });
+  for (const e of [speaker, $('#slide')]) { e.addEventListener('pointerenter', (p) => { if (p.pointerType !== 'mouse') return; clearTimeout(away); over = true; show(); }); e.addEventListener('pointerleave', () => { clearTimeout(away); away = setTimeout(() => { over = false; show(); }, 350); }); }
+  addEventListener('pointerdown', (e) => { if (pinned && !box.contains(e.target)) { pinned = false; show(); } });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pinned) { pinned = over = false; show(); speaker.focus(); } });
+  try { const v = parseFloat(localStorage.getItem('cold-iron-volume')); if (v > 0 && v <= 1) { audio.volume(v); back = Math.max(v, 0.1); } } catch {} draw(); }
 
 /* ================= pointer ================= */
 let mode = null, downAt = 0, moved = 0, lastSay = '';
